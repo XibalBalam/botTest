@@ -183,6 +183,11 @@ main{max-width:960px;margin:0 auto;padding:14px}
         <textarea id="ficha" style="min-height:340px;margin-top:10px"></textarea>
       </div>
       <div class="card">
+        <h2>Viáticos por zona</h2>
+        <div class="muted small">Lo que se le dice al cliente cuando la instalación es fuera del casco urbano. Cambia montos o mueve municipios de zona cuando quieras. Si el municipio del cliente no está en ninguna zona, no adivina: te avisa por Telegram.</div>
+        <textarea id="viaticos" style="min-height:220px;margin-top:10px"></textarea>
+      </div>
+      <div class="card">
         <h2>Tu forma de escribir</h2>
         <div class="muted small">Ejemplos de cómo atiendes. Dale a <b>Aprender de mis chats</b> para sacar tus mensajes reales de Chatwoot y luego borra los que no te representen.</div>
         <textarea id="estilo" style="min-height:240px;margin-top:10px"></textarea>
@@ -211,6 +216,8 @@ main{max-width:960px;margin:0 auto;padding:14px}
           <div><label>Si estás en la conversación, darte este tiempo para contestar tú</label><div class="row" style="flex-wrap:nowrap"><input id="pausa-min" type="number" min="0" max="120"> <span>min</span></div><div class="small muted">Cuenta desde el mensaje del cliente, solo si le escribiste en las últimas 2 horas. Si no contestas en ese tiempo, contesta el respaldo. 0 = no esperarte.</div></div>
           <div><label>Repetir avisos de Telegram cada</label><div class="row" style="flex-wrap:nowrap"><input id="repetir-min" type="number" min="1" max="60"> <span>min</span></div><div class="small muted">Para chats que te necesitan, hasta que les contestes.</div></div>
           <div><label>Máximo de respuestas seguidas por chat</label><input id="max-resp" type="number" min="1" max="20"><div class="small muted">Si contesta esa cantidad sin que intervengas, deja de contestar y te avisa. Se reinicia cuando tú escribes.</div></div>
+          <div><label>Mensaje de seguimiento si el cliente deja de contestar</label><div class="row" style="flex-wrap:nowrap"><input id="seg-horas" type="number" min="0" max="168"> <span>horas</span></div><div class="small muted">Le escribe una sola vez preguntando si sigue interesado o si presionó por accidente. Solo de lunes a sábado, de 8:00 a 18:00. 0 = no mandar.</div></div>
+          <div><label class="sw"><input type="checkbox" id="cerrar-spam"> Cerrar chats que solo mandan enlaces o cosas sin relación</label><div class="small muted">Le pregunta 2 veces si le interesa el GPS. Si sigue igual, marca el chat como resuelto con la nota "Prospecto Incorrecto".</div></div>
           <div><label>Solo chats con esta etiqueta (opcional)</label><input id="etiqueta" placeholder="Vacío = todos tus chats asignados"></div>
         </div>
         <div class="save"><button class="pri" id="b-g-reglas">Guardar reglas</button></div>
@@ -324,6 +331,7 @@ const TIPOS = {
   "respondió": ["Contestó", "g"], "retomó": ["Retomó chat", "g"], "ensayo": ["Ensayo", "b"], "sin respuesta": ["No contestó", "w"],
   "pausa": ["Te dio tiempo", "w"], "reintento": ["Reintentando", "w"], "sin IA": ["IA caída", "r"], "error": ["Error", "r"],
   "bloqueada": ["Respuesta cambiada", "w"], "modo": ["Cambio de modo", ""], "atendido": ["Lo tomaste tú", "g"], "visto": ["Marcado visto", ""],
+  "seguimiento": ["Seguimiento", "b"], "incorrecto": ["Prospecto incorrecto (cerrado)", ""], "omitido": ["No duplicó", ""],
 };
 const linkChat = (id) => `${esc(YO.chatwoot)}/app/accounts/${YO.account_id}/conversations/${id}`;
 
@@ -393,6 +401,8 @@ function pintarInicio() {
   $("#nums").innerHTML = [
     [n("respondió") + n("retomó"), "chats contestados por el respaldo"],
     [pend.length, "te necesitan ahora", pend.length ? "alerta" : ""],
+    [n("seguimiento"), "mensajes de seguimiento enviados"],
+    [n("incorrecto"), "prospectos incorrectos cerrados"],
     [n("pausa"), "veces te dio tiempo para contestar tú"],
     [n("bloqueada"), "respuestas cambiadas por seguridad"],
     [n("sin IA") + n("error"), "fallas sin contestar", n("sin IA") + n("error") ? "alerta" : ""],
@@ -430,7 +440,8 @@ async function verificar() {
 $("#b-verificar").onclick = verificar;
 
 function llenar() {
-  $("#ficha").value = YO.ficha || ""; $("#estilo").value = YO.estilo || "";
+  $("#ficha").value = YO.ficha || ""; $("#estilo").value = YO.estilo || ""; $("#viaticos").value = YO.viaticos || "";
+  $("#seg-horas").value = YO.seguimiento_horas ?? 24; $("#cerrar-spam").checked = YO.cerrar_spam !== false;
   $("#pais").value = YO.pais; $("#tz").value = YO.tz;
   $("#esp-min").value = YO.espera_min ?? 1; $("#esp-max").value = YO.espera_max ?? 7; $("#max-resp").value = YO.max_respuestas ?? 4;
   $("#pausa-min").value = YO.pausa_min ?? 10; $("#repetir-min").value = YO.repetir_min ?? 1;
@@ -463,7 +474,7 @@ $("#f-diag").onsubmit = (e) => {
     $("#diag").innerHTML = `<div class="help" style="background:${r.pasos.every((p) => p.ok) ? "var(--ok-2)" : "var(--warn-2)"}"><b>Chat <a href="${linkChat(r.id)}" target="_blank">#${r.id}</a> ${esc(r.contacto || "")}:</b> ${esc(r.conclusion)}</div><ul class="diag">${r.pasos.map((p) => `<li class="${p.ok ? "" : "no"}">${esc(p.texto)}</li>`).join("")}</ul>${r.historial?.length ? `<div class="small muted" style="margin-top:8px"><b>Lo último que hizo en este chat:</b><br>${r.historial.map((h) => `${fmt(h.ts)} · ${esc((TIPOS[h.tipo] || [h.tipo])[0])}: ${esc(h.detalle.slice(0, 200))}`).join("<br>")}</div>` : ""}`;
   }).catch(() => {});
 };
-$("#b-g-ficha").onclick = () => guardar($("#b-g-ficha"), { ficha: $("#ficha").value, estilo: $("#estilo").value });
+$("#b-g-ficha").onclick = () => guardar($("#b-g-ficha"), { ficha: $("#ficha").value, estilo: $("#estilo").value, viaticos: $("#viaticos").value });
 $("#b-aprender").onclick = () => ocupado($("#b-aprender"), async () => { const r = await call("POST", "/api/aprender"); $("#estilo").value = r.estilo; toast("Revisa los ejemplos y dale Guardar"); });
 $("#b-g-horario").onclick = () => {
   const horario = {};
@@ -471,7 +482,7 @@ $("#b-g-horario").onclick = () => {
   guardar($("#b-g-horario"), { pais: $("#pais").value, tz: $("#tz").value, horario }, "Horario guardado");
 };
 $("#b-g-reglas").onclick = () => {
-  const datos = { espera_min: $("#esp-min").value, espera_max: $("#esp-max").value, max_respuestas: $("#max-resp").value, pausa_min: $("#pausa-min").value, repetir_min: $("#repetir-min").value, etiqueta: $("#etiqueta").value.trim() };
+  const datos = { espera_min: $("#esp-min").value, espera_max: $("#esp-max").value, max_respuestas: $("#max-resp").value, pausa_min: $("#pausa-min").value, repetir_min: $("#repetir-min").value, etiqueta: $("#etiqueta").value.trim(), seguimiento_horas: $("#seg-horas").value, cerrar_spam: $("#cerrar-spam").checked };
   if (Number(datos.espera_min) > Number(datos.espera_max)) return toast("La espera mínima no puede ser mayor que la máxima");
   guardar($("#b-g-reglas"), datos, "Reglas guardadas");
 };
