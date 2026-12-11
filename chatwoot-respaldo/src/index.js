@@ -823,7 +823,7 @@ async function atenderChatInterno(env, u, token, key, c, ult, e, presupuesto, nu
       }
     }
     if (cerrar) {
-      const nota = `Prospecto Incorrecto\nSolo manda enlaces o mensajes que no tienen que ver con el servicio. Se le preguntó 2 veces si le interesaba el GPS y siguió igual. (Cerrado por el respaldo automático)`;
+      const nota = `Prospecto Incorrecto\nSolo manda enlaces o mensajes que no tienen que ver con el servicio. Se le preguntó 2 veces si le interesaba el GPS y siguió igual.`;
       if (ensayo) await cw(env, u, token, "POST", `/conversations/${c.id}/messages`, { content: `🤖 [Ensayo] Habría marcado como resuelto con la nota:\n${nota}`, message_type: "outgoing", private: true });
       else {
         await cw(env, u, token, "POST", `/conversations/${c.id}/messages`, { content: nota, message_type: "outgoing", private: true });
