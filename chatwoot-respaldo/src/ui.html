@@ -178,14 +178,24 @@ main{max-width:960px;margin:0 auto;padding:14px}
     <!-- FICHA -->
     <div data-p="ficha" class="hide">
       <div class="card">
+        <h2>Empresa</h2>
+        <div class="muted small">Nombre del negocio que atiendes con esta cuenta. Cada cuenta tiene su propia ficha, reglas, moneda y textos: lo que cambies aquí no toca tus otras cuentas.</div>
+        <input id="empresa" style="margin-top:8px" placeholder="Ej.: DeltaTracking">
+      </div>
+      <div class="card">
         <h2>Ficha de información</h2>
-        <div class="muted small">Es lo único que el respaldo puede decir. Lo que pongas bajo <b>NOTAS INTERNAS</b> nunca se le dice al cliente: solo sirve para saber cuándo avisarte (descuentos, negociación). Si la respuesta menciona un precio que no está en la parte pública, se cambia por una respuesta segura.</div>
+        <div class="muted small">Es lo único que el respaldo puede decir. Escribe los precios en la moneda que usas ($ o Q); puede dar totales calculados con esos precios. Lo que pongas bajo <b>NOTAS INTERNAS</b> nunca se le dice al cliente: solo sirve para saber cuándo avisarte (descuentos, negociación). Si la respuesta menciona un precio que no está en la parte pública, se cambia por una respuesta segura.</div>
         <textarea id="ficha" style="min-height:340px;margin-top:10px"></textarea>
       </div>
       <div class="card">
         <h2>Viáticos por zona</h2>
-        <div class="muted small">Lo que se le dice al cliente cuando la instalación es fuera del casco urbano. Cambia montos o mueve municipios de zona cuando quieras. Si el municipio del cliente no está en ninguna zona, no adivina: te avisa por Telegram.</div>
+        <div class="muted small">Costos extra por traslado, si tu negocio los cobra. Déjalo vacío si no aplica. Cómo explicarlos al cliente va en "Reglas de venta".</div>
         <textarea id="viaticos" style="min-height:220px;margin-top:10px"></textarea>
+      </div>
+      <div class="card">
+        <h2>Reglas de venta</h2>
+        <div class="muted small">Cómo vendes en esta cuenta: qué preguntar primero, qué plan ofrecer, qué no hacer, cuándo avisarte. Una regla por línea.</div>
+        <textarea id="reglas" style="min-height:200px;margin-top:10px"></textarea>
       </div>
       <div class="card">
         <h2>Tu forma de escribir</h2>
@@ -217,10 +227,23 @@ main{max-width:960px;margin:0 auto;padding:14px}
           <div><label>Repetir avisos de Telegram cada</label><div class="row" style="flex-wrap:nowrap"><input id="repetir-min" type="number" min="1" max="60"> <span>min</span></div><div class="small muted">Para chats que te necesitan, hasta que les contestes.</div></div>
           <div><label>Máximo de respuestas seguidas por chat</label><input id="max-resp" type="number" min="1" max="20"><div class="small muted">Si contesta esa cantidad sin que intervengas, deja de contestar y te avisa. Se reinicia cuando tú escribes.</div></div>
           <div><label>Mensaje de seguimiento si el cliente deja de contestar</label><div class="row" style="flex-wrap:nowrap"><input id="seg-horas" type="number" min="0" max="168"> <span>horas</span></div><div class="small muted">Le escribe una sola vez preguntando si sigue interesado o si presionó por accidente. Solo de lunes a sábado, de 8:00 a 18:00. 0 = no mandar.</div></div>
-          <div><label class="sw"><input type="checkbox" id="cerrar-spam"> Cerrar chats que solo mandan enlaces o cosas sin relación</label><div class="small muted">Le pregunta 2 veces si le interesa el GPS. Si sigue igual, marca el chat como resuelto con la nota "Prospecto Incorrecto".</div></div>
+          <div><label class="sw"><input type="checkbox" id="cerrar-spam"> Cerrar chats que solo mandan enlaces o cosas sin relación</label><div class="small muted">Le pregunta 2 veces con los textos de "Mensajes automáticos". Si sigue igual, marca el chat como resuelto y deja la nota que escribas ahí.</div></div>
           <div><label>Solo chats con esta etiqueta (opcional)</label><input id="etiqueta" placeholder="Vacío = todos tus chats asignados"></div>
         </div>
         <div class="save"><button class="pri" id="b-g-reglas">Guardar reglas</button></div>
+      </div>
+      <div class="card">
+        <h2>Mensajes automáticos</h2>
+        <div class="muted small">Textos exactos que envía en estos casos. <b>{saludo}</b> se cambia por buen día, buena tarde o buena noche. Para que varíe, escribe varias versiones separadas por una línea en blanco. Si dejas uno vacío, ese mensaje no se envía.</div>
+        <label>Seguimiento (cliente que casi no escribió)</label><textarea id="t-seg_corto" style="min-height:80px"></textarea>
+        <label>Seguimiento (cliente que ya conversó)</label><textarea id="t-seg_largo" style="min-height:80px"></textarea>
+        <label>Primera pregunta si solo manda enlaces</label><textarea id="t-inc_enlace" style="min-height:60px"></textarea>
+        <label>Primera pregunta si manda algo sin relación</label><textarea id="t-inc_otro" style="min-height:60px"></textarea>
+        <label>Segunda pregunta</label><textarea id="t-inc_2" style="min-height:60px"></textarea>
+        <label>Nota al cerrar como prospecto incorrecto</label><textarea id="t-nota_inc" style="min-height:60px"></textarea>
+        <label>Respuesta segura (cuando la de la IA se descarta)</label><textarea id="t-respuesta_segura" style="min-height:50px"></textarea>
+        <label>Respuesta en emergencias (robo, asalto)</label><textarea id="t-mensaje_emergencia" style="min-height:60px"></textarea>
+        <div class="save"><button class="pri" id="b-g-textos">Guardar mensajes</button></div>
       </div>
     </div>
 
@@ -326,6 +349,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const fmt = (ts) => new Date(ts * 1000).toLocaleString("es", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const hace = (ts) => { const s = Math.floor(Date.now() / 1000) - ts; return s < 90 ? "hace 1 min" : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 172800 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} días`; };
 let YO = null, SIM = [], VERIF = null;
+const TEXTOS = ["seg_corto", "seg_largo", "inc_enlace", "inc_otro", "inc_2", "nota_inc", "respuesta_segura", "mensaje_emergencia"];
 const DIAS = [[1, "Lunes"], [2, "Martes"], [3, "Miércoles"], [4, "Jueves"], [5, "Viernes"], [6, "Sábado"], [0, "Domingo"]];
 const TIPOS = {
   "respondió": ["Contestó", "g"], "retomó": ["Retomó chat", "g"], "ensayo": ["Ensayo", "b"], "sin respuesta": ["No contestó", "w"],
@@ -441,6 +465,8 @@ $("#b-verificar").onclick = verificar;
 
 function llenar() {
   $("#ficha").value = YO.ficha || ""; $("#estilo").value = YO.estilo || ""; $("#viaticos").value = YO.viaticos || "";
+  $("#empresa").value = YO.empresa || ""; $("#reglas").value = YO.reglas_venta || "";
+  TEXTOS.forEach((k) => { $("#t-" + k).value = (YO.textos || {})[k] || ""; });
   $("#seg-horas").value = YO.seguimiento_horas ?? 24; $("#cerrar-spam").checked = YO.cerrar_spam !== false;
   $("#pais").value = YO.pais; $("#tz").value = YO.tz;
   $("#esp-min").value = YO.espera_min ?? 1; $("#esp-max").value = YO.espera_max ?? 7; $("#max-resp").value = YO.max_respuestas ?? 4;
@@ -474,7 +500,8 @@ $("#f-diag").onsubmit = (e) => {
     $("#diag").innerHTML = `<div class="help" style="background:${r.pasos.every((p) => p.ok) ? "var(--ok-2)" : "var(--warn-2)"}"><b>Chat <a href="${linkChat(r.id)}" target="_blank">#${r.id}</a> ${esc(r.contacto || "")}:</b> ${esc(r.conclusion)}</div><ul class="diag">${r.pasos.map((p) => `<li class="${p.ok ? "" : "no"}">${esc(p.texto)}</li>`).join("")}</ul>${r.historial?.length ? `<div class="small muted" style="margin-top:8px"><b>Lo último que hizo en este chat:</b><br>${r.historial.map((h) => `${fmt(h.ts)} · ${esc((TIPOS[h.tipo] || [h.tipo])[0])}: ${esc(h.detalle.slice(0, 200))}`).join("<br>")}</div>` : ""}`;
   }).catch(() => {});
 };
-$("#b-g-ficha").onclick = () => guardar($("#b-g-ficha"), { ficha: $("#ficha").value, estilo: $("#estilo").value, viaticos: $("#viaticos").value });
+$("#b-g-ficha").onclick = () => guardar($("#b-g-ficha"), { empresa: $("#empresa").value.trim(), ficha: $("#ficha").value, reglas_venta: $("#reglas").value, estilo: $("#estilo").value, viaticos: $("#viaticos").value });
+$("#b-g-textos").onclick = () => guardar($("#b-g-textos"), Object.fromEntries(TEXTOS.map((k) => [k, $("#t-" + k).value])), "Mensajes guardados");
 $("#b-aprender").onclick = () => ocupado($("#b-aprender"), async () => { const r = await call("POST", "/api/aprender"); $("#estilo").value = r.estilo; toast("Revisa los ejemplos y dale Guardar"); });
 $("#b-g-horario").onclick = () => {
   const horario = {};
@@ -577,7 +604,7 @@ const INSTRUCCIONES_RP = (n, desde, hasta, total) => `# Reporte de chats de ${n}
 Periodo: ${desde} al ${hasta} · Chats: ${total} · Generado: ${new Date().toLocaleString("es")}
 
 ## Instrucciones para la IA que lo revise
-Eres un coach de ventas. Abajo están las conversaciones de WhatsApp de ${n}, asesor(a) de ventas de GPS y DashCams, tal como pasaron en Chatwoot.
+Eres un coach de ventas. Abajo están las conversaciones de WhatsApp de ${n}, asesor(a) de ventas${YO.empresa ? " de " + YO.empresa : ""}, tal como pasaron en Chatwoot.
 - "CLIENTE" es el prospecto. "(vendedor)" es ${n}. "BOT" es el bot automático de entrada. "(enviado por el respaldo automático)" lo escribió una IA fuera de horario en nombre del vendedor: no lo cuentes como trabajo del vendedor, pero sí revisa si el vendedor dio seguimiento después.
 - "NOTA INTERNA" son comentarios del equipo que el cliente no ve. "[AUDIO] «…»" es la transcripción de un audio.
 Evalúa chat por chat y luego en general: rapidez de respuesta, si entendió la necesidad antes de dar precios, claridad de la oferta, manejo de objeciones (precio caro, "lo voy a pensar"), si cerró con una pregunta o siguiente paso, seguimiento a chats que se enfriaron, y oportunidades perdidas. Da una calificación del 1 al 10 por chat, los 3 errores más repetidos y ejemplos concretos de qué pudo responder mejor.
